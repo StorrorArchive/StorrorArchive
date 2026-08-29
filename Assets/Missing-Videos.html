@@ -1,0 +1,407 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <title>Storror Archive Gaps</title>
+    <script>
+    (function(){
+        var t=localStorage.getItem('theme'), m=localStorage.getItem('contentMode')||'all';
+        if(t==='light') document.documentElement.setAttribute('data-theme','light');
+        document.documentElement.setAttribute('data-mode',m);
+    })();
+    </script>
+    <style>
+        *, *::before, *::after { box-sizing: border-box; }
+        :root {
+            --bg: #1d1f23; --panel: #272a30; --border: #363a43;
+            --text: #c8cdd6; --text-strong: #dde1e8; --text-muted: #5a6070;
+            --h1: #f0f0f0; --accent: #eafb53; --accent-text: #111;
+            --toggle-bg: #272a30; --toggle-border: #363a43; --toggle-text: #c8cdd6;
+            --badge-bg: #272a30; --badge-border: #363a43; --badge-text: #ccc; --badge-date: #555;
+            --shadow: rgba(0,0,0,0.5); --row-hover: #21242a;
+            --popup-bg: #1a1d22; --popup-border: #363a43; --popup-divider: #2a2d34; --popup-title: #c8cdd6;
+            --join-badge-bg: #1a2a4a; --join-badge-text: #7aa5ff;
+            --plus-badge-bg: #2e1d00; --plus-badge-text: #f5c842;
+            --public-badge-bg: #2a2a10; --public-badge-text: #eafb53;
+            --status-ok-bg: #1a3a1a; --status-ok-text: #a8e6a8;
+            --status-miss-bg: #4a1818; --status-miss-text: #ffaaaa;
+        }
+        [data-mode="join"] { --accent: #7aa5ff; --accent-text: #0a1530; }
+        [data-mode="plus"] { --accent: #f5c842; --accent-text: #1a0e00; }
+        [data-theme="light"] {
+            --bg: #f2f3f5; --panel: #fff; --border: #dde1e8;
+            --text: #3a3f4a; --text-strong: #1d1f23; --text-muted: #8a919e;
+            --h1: #1d1f23; --toggle-bg: #fff; --toggle-border: #dde1e8; --toggle-text: #3a3f4a;
+            --badge-bg: #fff; --badge-border: #dde1e8; --badge-text: #444; --badge-date: #999;
+            --shadow: rgba(0,0,0,0.15); --row-hover: #eef0f4;
+            --popup-bg: #fff; --popup-border: #dde1e8; --popup-divider: #eee; --popup-title: #3a3f4a;
+            --join-badge-bg: #dce8ff; --join-badge-text: #1a4acc;
+            --plus-badge-bg: #fff0cc; --plus-badge-text: #7a4a00;
+            --public-badge-bg: #f5f8d0; --public-badge-text: #3a3a00;
+            --status-ok-bg: #d4edda; --status-ok-text: #155724;
+            --status-miss-bg: #f8d7da; --status-miss-text: #721c24;
+        }
+        [data-theme="light"][data-mode="join"] { --accent: #3a6eee; --accent-text: #fff; }
+        [data-theme="light"][data-mode="plus"] { --accent: #c47800; --accent-text: #fff; }
+        html { transition: background 0.2s, color 0.2s; }
+        body { font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', system-ui, sans-serif; margin: 0; padding: 20px 16px 60px; background: var(--bg); color: var(--text); min-height: 100vh; }
+        h1 { text-align: center; margin: 28px 0 6px; font-size: 28px; font-weight: 700; letter-spacing: -0.5px; color: var(--h1); }
+        h1 .accent { color: var(--accent); }
+        [data-theme="light"] h1 .accent { background: #1d1f23; color: var(--accent); padding: 2px 12px 3px; border-radius: 6px; display: inline-block; }
+        .theme-toggle { position: fixed; top: 68px; right: 18px; background: var(--toggle-bg); border: 1px solid var(--toggle-border); color: var(--toggle-text); font-size: 12px; font-family: inherit; padding: 6px 11px; border-radius: 6px; z-index: 1000; cursor: pointer; line-height: 1.7; transition: border-color 0.2s; }
+        .theme-toggle:hover { border-color: var(--accent); }
+        .page-nav { position: fixed; top: 14px; left: 18px; z-index: 1000; display: flex; flex-direction: column; gap: 6px; }
+        .page-nav-link { display: block; background: var(--toggle-bg); border: 1px solid var(--toggle-border); color: var(--toggle-text); font-size: 12px; padding: 6px 11px; border-radius: 6px; text-decoration: none; line-height: 1.7; white-space: nowrap; transition: background 0.15s, border-color 0.15s, color 0.15s; }
+        .page-nav-link:hover, .page-nav-link.active { background: #eafb53; border-color: #eafb53; color: #111; }
+        .page-header { position: sticky; top: 0; z-index: 900; background: var(--bg); border-bottom: 1px solid var(--card-border, var(--border, #363a43)); padding: 12px 140px 14px 150px; margin: 0 0 18px; box-sizing: border-box; }
+        .page-header h1 { margin: 4px 0 4px; font-size: 24px; }
+        .page-header .total-count { margin-bottom: 2px; }
+        .page-header .gap-count { margin-bottom: 6px; }
+        .page-header .reddit-link { margin-bottom: 8px; }
+        .page-header .mode-wrap { margin-bottom: 10px; }
+        .page-header .controls { margin-bottom: 6px; }
+        .page-header .year-nav { margin: 0 0 8px; }
+        .page-header .legend { margin-bottom: 8px; }
+        .page-header .section-wrap { margin-bottom: 10px; }
+        .page-header .search-count { margin-top: 0; margin-bottom: 0; min-height: 16px; }
+        .year-month, .month-header { scroll-margin-top: 180px; }
+        .year-nav { display: flex; flex-wrap: wrap; gap: 6px; justify-content: center; }
+        .year-btn { padding: 4px 13px; background: var(--year-bg, var(--panel, #272a30)); border: 1px solid var(--input-border, var(--border, #363a43)); color: var(--text); border-radius: 6px; cursor: pointer; font-size: 13px; font-family: inherit; transition: border-color 0.15s, color 0.15s; }
+        .year-btn:hover { border-color: var(--accent); color: var(--accent); }
+        .help-toggle { position: fixed; top: 122px; right: 18px; background: var(--toggle-bg, var(--badge-bg, #272a30)); border: 1px solid var(--toggle-border, var(--badge-border, #363a43)); color: var(--toggle-text, var(--badge-text, #c8cdd6)); font-size: 12px; font-family: inherit; padding: 6px 11px; border-radius: 6px; z-index: 1000; cursor: pointer; line-height: 1.7; transition: background 0.2s, border-color 0.2s, color 0.2s; }
+        .help-toggle:hover { border-color: var(--accent, #eafb53); }
+        #help-modal { display: none; position: fixed; inset: 0; z-index: 3100; background: rgba(0,0,0,0.82); align-items: center; justify-content: center; padding: 24px; }
+        #help-modal.open { display: flex; }
+        #help-modal .hm-panel { width: min(640px, 96vw); max-height: min(86vh, 820px); background: #111; border: 1px solid #363a43; border-radius: 12px; overflow: hidden; box-shadow: 0 20px 60px rgba(0,0,0,0.55); display: flex; flex-direction: column; }
+        #help-modal .hm-bar { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 12px 16px; background: #1a1d22; border-bottom: 1px solid #2a2d34; flex-shrink: 0; }
+        #help-modal .hm-title { font-size: 14px; font-weight: 600; color: #dde1e8; }
+        #help-modal .hm-close { border: 1px solid #363a43; background: transparent; color: #c8cdd6; border-radius: 6px; padding: 6px 12px; cursor: pointer; font-family: inherit; font-size: 13px; }
+        #help-modal .hm-close:hover { border-color: #eafb53; color: #eafb53; }
+        #help-modal .hm-body { padding: 22px 22px 28px; overflow-y: auto; color: #c8cdd6; font-size: 14px; line-height: 1.55; }
+        #help-modal .hm-body h2 { font-size: 13px; font-weight: 700; letter-spacing: 0.04em; text-transform: uppercase; color: #8a919e; margin: 20px 0 8px; }
+        #help-modal .hm-body h2:first-child { margin-top: 0; }
+        #help-modal .hm-body p { margin: 0 0 10px; }
+        #help-modal .hm-body ul { margin: 0 0 10px; padding-left: 18px; }
+        #help-modal .hm-body li { margin: 5px 0; }
+        #help-modal .hm-body a { color: #eafb53; text-decoration: none; font-weight: 600; }
+        #help-modal .hm-body a:hover { text-decoration: underline; }
+        #help-modal .hm-body a.reddit { color: #ff4500; }
+        #help-modal .hm-body code { font-size: 12px; color: #eafb53; background: #1a1d22; border: 1px solid #363a43; border-radius: 4px; padding: 1px 6px; }
+        .version-badge { position: fixed; top: 14px; right: 18px; background: var(--badge-bg); border: 1px solid var(--badge-border); color: var(--badge-text); font-size: 12px; padding: 6px 11px; border-radius: 6px; z-index: 1000; line-height: 1.7; text-align: right; font-variant-numeric: tabular-nums; }
+        .version-badge span { display: block; color: var(--badge-date); font-size: 11px; }
+        .total-count { text-align: center; font-size: 14px; color: var(--text-muted); margin-bottom: 14px; }
+        .mode-wrap { display: flex; justify-content: center; margin: 0 0 20px; }
+        .mode-toggle { display: inline-flex; background: var(--panel); border: 1px solid var(--border); border-radius: 9px; overflow: hidden; }
+        .mode-btn { padding: 8px 18px; border: none; border-right: 1px solid var(--border); background: transparent; color: var(--text-muted); cursor: pointer; font-size: 13px; font-weight: 600; font-family: inherit; transition: background 0.15s, color 0.15s; white-space: nowrap; }
+        .mode-btn:last-child { border-right: none; }
+        .mode-btn.active { background: var(--accent); color: var(--accent-text); }
+        .mode-btn:hover:not(.active) { color: var(--accent); }
+        .section-wrap { display: flex; justify-content: center; margin: 0 0 16px; }
+        .section-toggle { display: inline-flex; background: var(--panel); border: 1px solid var(--border); border-radius: 9px; overflow: hidden; }
+        .section-btn { padding: 8px 16px; border: none; border-right: 1px solid var(--border); background: transparent; color: var(--text-muted); cursor: pointer; font-size: 13px; font-weight: 600; font-family: inherit; transition: background 0.15s, color 0.15s; white-space: nowrap; }
+        .section-btn:last-child { border-right: none; }
+        .section-btn.active { background: var(--text-strong); color: var(--bg); }
+        [data-theme="light"] .section-btn.active { background: #1d1f23; color: #fff; }
+        .section-btn:hover:not(.active) { color: var(--accent); }
+        .gap-section { max-width: 1100px; margin: 0 auto 28px; }
+        .gap-section.hidden { display: none; }
+        .section-label { font-size: 13px; font-weight: 700; letter-spacing: 0.04em; text-transform: uppercase; color: var(--text-muted); margin: 0 0 8px 4px; }
+        .section-label .count { font-weight: 400; opacity: 0.75; }
+        .list-wrap { border: 1px solid var(--border); border-radius: 10px; overflow: hidden; }
+        .list-header { display: flex; align-items: center; gap: 0; padding: 8px 16px; background: var(--panel); border-bottom: 2px solid var(--border); font-size: 11px; font-weight: 700; letter-spacing: 0.06em; text-transform: uppercase; color: var(--text-muted); }
+        .list-header .h-date  { width: 110px; flex-shrink: 0; }
+        .list-header .h-title { flex: 1; }
+        .list-header .h-meta  { width: 168px; flex-shrink: 0; text-align: right; padding-right: 28px; }
+        .list-header .h-status { width: 80px; flex-shrink: 0; text-align: center; padding-left: 8px; }
+        .list-header .h-type   { width: 88px; flex-shrink: 0; text-align: center; }
+        .entry { display: flex; align-items: center; padding: 11px 16px; border-bottom: 1px solid var(--border); cursor: default; transition: background 0.12s; }
+        .entry:last-child { border-bottom: none; }
+        .entry:hover { background: var(--row-hover); }
+        .entry.hidden { display: none; }
+        .e-date  { width: 110px; flex-shrink: 0; font-family: 'SF Mono','Consolas',monospace; font-size: 12px; color: var(--text-muted); }
+        .e-title { flex: 1; font-size: 13px; color: var(--text-strong); padding-right: 16px; min-width: 0; }
+        .e-meta  { width: 168px; flex-shrink: 0; text-align: right; padding-right: 28px; display: flex; align-items: center; justify-content: flex-end; gap: 8px; }
+        .e-status { width: 80px; flex-shrink: 0; text-align: center; padding-left: 8px; }
+        .e-type   { width: 88px; flex-shrink: 0; text-align: center; }
+        .status-pill { display: inline-block; font-size: 10px; font-weight: 700; padding: 2px 8px; border-radius: 4px; letter-spacing: 0.04em; vertical-align: middle; line-height: 1.3; min-width: 28px; text-align: center; }
+        .status-yes { background: var(--status-ok-bg); color: var(--status-ok-text); }
+        .status-no { background: var(--status-miss-bg); color: var(--status-miss-text); }
+        .status-missing { background: var(--status-miss-bg); color: var(--status-miss-text); }
+        .yt-id   { font-family: 'SF Mono','Consolas',monospace; font-size: 12px; color: var(--text-muted); text-decoration: none; }
+        .yt-id:not(.no-link):hover { color: var(--accent); }
+        .no-link { color: var(--text-muted); }
+        .wb-btn  { font-size: 14px; text-decoration: none; opacity: 0.55; transition: opacity 0.15s; }
+        .wb-btn:hover { opacity: 1; }
+        .type-badge { display: inline-block; font-size: 10px; font-weight: 700; padding: 1px 6px; border-radius: 4px; letter-spacing: 0.06em; text-transform: uppercase; vertical-align: middle; }
+        .public-badge { background: var(--public-badge-bg); color: var(--public-badge-text); }
+        .join-badge { background: var(--join-badge-bg); color: var(--join-badge-text); }
+        .plus-badge { background: var(--plus-badge-bg); color: var(--plus-badge-text); }
+        .row-badge { display: inline-block; font-size: 10px; font-weight: 700; padding: 1px 6px; border-radius: 4px; margin-left: 6px; letter-spacing: 0.06em; text-transform: uppercase; vertical-align: middle; }
+        .needs-date-badge { background: #2a2840; color: #a8a0d0; }
+        [data-theme="light"] .needs-date-badge { background: #e8e4f8; color: #4a4080; }
+        .not-archived-badge { background: #7a2020; color: #ffaaaa; }
+        [data-theme="light"] .not-archived-badge { background: #f8d7da; color: #721c24; }
+        .section-label .count-sub { font-weight: 400; opacity: 0.75; text-transform: none; letter-spacing: normal; }
+        #popup { position: fixed; display: none; z-index: 2000; background: var(--popup-bg); border: 1px solid var(--popup-border); border-radius: 10px; padding: 10px; width: min(240px, calc(100vw - 20px)); box-shadow: 0 8px 32px var(--shadow); pointer-events: none; }
+        #popup.popup-large { width: min(560px, calc(100vw - 20px)); }
+        #popup img { width: 100%; border-radius: 5px; display: block; }
+        #popup img + img { margin-top: 6px; }
+        #popup .popup-title { font-size: 12px; color: var(--popup-title); margin-top: 7px; line-height: 1.4; }
+        #popup .popup-badges { margin-top: 5px; }
+        #popup .popup-badge { display: inline-block; font-size: 9px; font-weight: 700; padding: 1px 5px; border-radius: 3px; margin-right: 4px; letter-spacing: 0.06em; text-transform: uppercase; }
+        #popup .popup-badge.missing { background: #7a2020; color: #ffaaaa; }
+        #popup .popup-badge.nothumb { background: #4a3410; color: #f0c060; }
+        #popup .popup-badge.needsdate { background: #2a2840; color: #a8a0d0; }
+        [data-theme="light"] #popup .popup-badge.nothumb { background: #fff3cd; color: #856404; }
+        [data-theme="light"] #popup .popup-badge.needsdate { background: #e8e4f8; color: #4a4080; }
+        .empty-msg { text-align: center; padding: 32px 16px; color: var(--text-muted); font-size: 14px; }
+        .page-empty { text-align: center; padding: 48px 16px; color: var(--text-muted); font-size: 15px; }
+    </style>
+</head>
+<body>
+    <div class="version-badge">v4.01<span>29-08-2026</span></div>
+    <button class="theme-toggle" id="theme-toggle" onclick="toggleTheme()">&#9728; Light</button>
+<button type="button" class="help-toggle" id="help-toggle" onclick="openHelp()">Help</button>
+<nav class="page-nav">
+    <a class="page-nav-link" href="Gallery.html">&#128444; Gallery</a>
+    <a class="page-nav-link" href="Calendar.html">&#128197; Calendar</a>
+    <a class="page-nav-link" href="List.html">&#128196; Video list</a>
+    <a class="page-nav-link active" href="Missing-Videos.html">&#10067; Archive Gaps</a>
+</nav>
+    <header class="page-header">
+    <h1>Storror <span class="accent">Archive Gaps</span></h1>
+    <p class="total-count" id="count-display">1 need thumbnails &bull; 1 need date &bull; 10 not in archive</p>
+    <div class="section-wrap">
+        <div class="section-toggle">
+            <button class="section-btn" data-section="both" onclick="switchSection('both')">Both</button>
+            <button class="section-btn" data-section="not-archived" onclick="switchSection('not-archived')">Not in archive</button>
+            <button class="section-btn" data-section="needs-thumb" onclick="switchSection('needs-thumb')">Needs thumbnail</button>
+        </div>
+    </div>
+    <div class="mode-wrap">
+        <div class="mode-toggle">
+            <button class="mode-btn" data-mode="all"    onclick="switchMode('all')">All</button>
+            <button class="mode-btn" data-mode="public" onclick="switchMode('public')">Public</button>
+            <button class="mode-btn" data-mode="join"   onclick="switchMode('join')">Join</button>
+            <button class="mode-btn" data-mode="plus"   onclick="switchMode('plus')">Storror+</button>
+        </div>
+    </div>
+    </header>
+    <div class="gap-section" id="section-not-archived">
+        <div class="section-label">Not in archive <span class="count" id="miss-section-count">(10)</span></div>
+        <div class="list-wrap">
+        <div class="list-header"><span class="h-date">Date</span><span class="h-title">Title</span><span class="h-meta">Link / ID</span><span class="h-status">Thumbnail</span><span class="h-type">Type</span></div><div class='entry' data-section='not-archived' data-type='public' data-thumb='../Thumbnails/Thumbnail%20unavailable.png' data-title='It&#39;s Illegal To Fly Drones Here?! (The Joshua Tree National Park video)' data-yt='https://www.youtube.com/watch?v=6Y0R-u1FLOo' data-badge='Not archived' data-needs-date='1' data-needs-thumb='1' data-not-archived='1' onmouseenter='SP(event,this)' onmouseleave='SH()'><span class='e-date'>2017-05-??</span><span class='e-title'>It&#39;s Illegal To Fly Drones Here?! (The Joshua Tree National Park video)<span class='row-badge not-archived-badge'>Not archived</span><span class='row-badge needs-date-badge'>Needs date</span></span><span class='e-meta'><a class='yt-id' href='https://www.youtube.com/watch?v=6Y0R-u1FLOo' target='_blank' rel='noopener'>6Y0R-u1FLOo</a></span><span class='e-status'><span class='status-pill status-no'>No</span></span><span class='e-type'><span class='type-badge public-badge'>PUBLIC</span></span></div>
+<div class='entry' data-section='not-archived' data-type='public' data-thumb='../Thumbnails/2018-10-29%20-%20Perfect%20Jump%20to%20a%20Van%20Roof%20%5BbCTPSuD7jBs%5D%20%5Bno-video%5D.jpg' data-title='Perfect Jump to a Van Roof' data-yt='https://www.youtube.com/watch?v=bCTPSuD7jBs' data-badge='Not archived' data-not-archived='1' onmouseenter='SP(event,this)' onmouseleave='SH()'><span class='e-date'>2018-10-29</span><span class='e-title'>Perfect Jump to a Van Roof<span class='row-badge not-archived-badge'>Not archived</span></span><span class='e-meta'><a class='yt-id' href='https://www.youtube.com/watch?v=bCTPSuD7jBs' target='_blank' rel='noopener'>bCTPSuD7jBs</a></span><span class='e-status'><span class='status-pill status-yes'>Yes</span></span><span class='e-type'><span class='type-badge public-badge'>PUBLIC</span></span></div>
+<div class='entry' data-section='not-archived' data-type='plus' data-thumb='../Thumbnails-Plus/2025-04-29%20-%20Callum%20Powell%20-%20A%20Day%20in%20the%20Life%20%5Bno-video%5D.png' data-title='Callum Powell - A Day in the Life' data-yt='' data-badge='Not archived' data-not-archived='1' onmouseenter='SP(event,this)' onmouseleave='SH()'><span class='e-date'>2025-04-29</span><span class='e-title'>Callum Powell - A Day in the Life<span class='row-badge not-archived-badge'>Not archived</span></span><span class='e-meta'><span class='yt-id no-link'>storror+</span></span><span class='e-status'><span class='status-pill status-yes'>Yes</span></span><span class='e-type'><span class='type-badge plus-badge'>STORROR+</span></span></div>
+<div class='entry' data-section='not-archived' data-type='plus' data-thumb='../Thumbnails-Plus/2025-05-25%20-%20Josh%20Burnett-Blake%20-%20A%20Day%20In%20The%20Life%20%5Bno-video%5D.png' data-title='Josh Burnett-Blake - A Day In The Life' data-yt='' data-badge='Not archived' data-not-archived='1' onmouseenter='SP(event,this)' onmouseleave='SH()'><span class='e-date'>2025-05-25</span><span class='e-title'>Josh Burnett-Blake - A Day In The Life<span class='row-badge not-archived-badge'>Not archived</span></span><span class='e-meta'><span class='yt-id no-link'>storror+</span></span><span class='e-status'><span class='status-pill status-yes'>Yes</span></span><span class='e-type'><span class='type-badge plus-badge'>STORROR+</span></span></div>
+<div class='entry' data-section='not-archived' data-type='join' data-thumb='../Thumbnails-Join/2026-03-06%20-%20We%20found%20a%20pub%20on%20our%20straight%20line%20mission%20%5Bk24lbGekwXw%5D%20%5Bno-video%5D.jpg' data-title='We found a pub on our straight line mission' data-yt='https://www.youtube.com/watch?v=k24lbGekwXw' data-badge='Not archived' data-not-archived='1' onmouseenter='SP(event,this)' onmouseleave='SH()'><span class='e-date'>2026-03-06</span><span class='e-title'>We found a pub on our straight line mission<span class='row-badge not-archived-badge'>Not archived</span></span><span class='e-meta'><a class='yt-id' href='https://www.youtube.com/watch?v=k24lbGekwXw' target='_blank' rel='noopener'>k24lbGekwXw</a></span><span class='e-status'><span class='status-pill status-yes'>Yes</span></span><span class='e-type'><span class='type-badge join-badge'>JOIN</span></span></div>
+<div class='entry' data-section='not-archived' data-type='join' data-thumb='../Thumbnails-Join/2026-03-13%20-%20Hunting%20for%20big%20drops%20%5BsC4vGcueSpA%5D%20%5Bno-video%5D.jpg' data-title='Hunting for big drops' data-yt='https://www.youtube.com/watch?v=sC4vGcueSpA' data-badge='Not archived' data-not-archived='1' onmouseenter='SP(event,this)' onmouseleave='SH()'><span class='e-date'>2026-03-13</span><span class='e-title'>Hunting for big drops<span class='row-badge not-archived-badge'>Not archived</span></span><span class='e-meta'><a class='yt-id' href='https://www.youtube.com/watch?v=sC4vGcueSpA' target='_blank' rel='noopener'>sC4vGcueSpA</a></span><span class='e-status'><span class='status-pill status-yes'>Yes</span></span><span class='e-type'><span class='type-badge join-badge'>JOIN</span></span></div>
+<div class='entry' data-section='not-archived' data-type='join' data-thumb='../Thumbnails-Join/2026-04-10%20-%20What%20really%20happened%20-%20London%20water%20challenge%20%5Bm9p52TVDhuU%5D%20%5Bno-video%5D.jpg' data-title='What really happened - London water challenge' data-yt='https://www.youtube.com/watch?v=m9p52TVDhuU' data-badge='Not archived' data-not-archived='1' onmouseenter='SP(event,this)' onmouseleave='SH()'><span class='e-date'>2026-04-10</span><span class='e-title'>What really happened - London water challenge<span class='row-badge not-archived-badge'>Not archived</span></span><span class='e-meta'><a class='yt-id' href='https://www.youtube.com/watch?v=m9p52TVDhuU' target='_blank' rel='noopener'>m9p52TVDhuU</a></span><span class='e-status'><span class='status-pill status-yes'>Yes</span></span><span class='e-type'><span class='type-badge join-badge'>JOIN</span></span></div>
+<div class='entry' data-section='not-archived' data-type='join' data-thumb='../Thumbnails-Join/2026-04-17%20-%20Storror%20find%20mountain%20goats%20%5B7t4-9hqFPzo%5D%20%5Bno-video%5D.jpg' data-title='Storror find mountain goats' data-yt='https://www.youtube.com/watch?v=7t4-9hqFPzo' data-badge='Not archived' data-not-archived='1' onmouseenter='SP(event,this)' onmouseleave='SH()'><span class='e-date'>2026-04-17</span><span class='e-title'>Storror find mountain goats<span class='row-badge not-archived-badge'>Not archived</span></span><span class='e-meta'><a class='yt-id' href='https://www.youtube.com/watch?v=7t4-9hqFPzo' target='_blank' rel='noopener'>7t4-9hqFPzo</a></span><span class='e-status'><span class='status-pill status-yes'>Yes</span></span><span class='e-type'><span class='type-badge join-badge'>JOIN</span></span></div>
+<div class='entry' data-section='not-archived' data-type='join' data-thumb='../Thumbnails-Join/2026-04-24%20-%20Exploring%20Wales%20abandoned%20theme%20park%20%5BIYhiK4cjSIU%5D%20%5Bno-video%5D.jpg' data-title='Exploring Wales abandoned theme park' data-yt='https://www.youtube.com/watch?v=IYhiK4cjSIU' data-badge='Not archived' data-not-archived='1' onmouseenter='SP(event,this)' onmouseleave='SH()'><span class='e-date'>2026-04-24</span><span class='e-title'>Exploring Wales abandoned theme park<span class='row-badge not-archived-badge'>Not archived</span></span><span class='e-meta'><a class='yt-id' href='https://www.youtube.com/watch?v=IYhiK4cjSIU' target='_blank' rel='noopener'>IYhiK4cjSIU</a></span><span class='e-status'><span class='status-pill status-yes'>Yes</span></span><span class='e-type'><span class='type-badge join-badge'>JOIN</span></span></div>
+<div class='entry' data-section='not-archived' data-type='join' data-thumb='../Thumbnails-Join/2026-05-01%20-%20New%20Gap%20Did%20NOT%20Go%20To%20Plan%20%5BZ8UXfGnRZC8%5D%20%5Bno-video%5D.jpg' data-title='New Gap Did NOT Go To Plan' data-yt='https://www.youtube.com/watch?v=Z8UXfGnRZC8' data-badge='Not archived' data-not-archived='1' onmouseenter='SP(event,this)' onmouseleave='SH()'><span class='e-date'>2026-05-01</span><span class='e-title'>New Gap Did NOT Go To Plan<span class='row-badge not-archived-badge'>Not archived</span></span><span class='e-meta'><a class='yt-id' href='https://www.youtube.com/watch?v=Z8UXfGnRZC8' target='_blank' rel='noopener'>Z8UXfGnRZC8</a></span><span class='e-status'><span class='status-pill status-yes'>Yes</span></span><span class='e-type'><span class='type-badge join-badge'>JOIN</span></span></div>
+        </div>
+    </div>
+
+    <div class="gap-section" id="section-needs-thumb">
+        <div class="section-label">Needs thumbnail <span class="count" id="thumb-section-count">(1)</span><span class="count-sub" id="date-section-sub"> (1 need date)</span></div>
+        <div class="list-wrap">
+        <div class="list-header"><span class="h-date">Date</span><span class="h-title">Title</span><span class="h-meta">Link / ID</span><span class="h-status">Preview</span><span class="h-type">Type</span></div><div class='entry' data-section='needs-thumb' data-type='public' data-thumb='../Thumbnails/Thumbnail%20unavailable.png' data-title='It&#39;s Illegal To Fly Drones Here?! (The Joshua Tree National Park video)' data-yt='https://www.youtube.com/watch?v=6Y0R-u1FLOo' data-badge='Needs thumbnail' data-needs-date='1' data-not-archived='1' onmouseenter='SP(event,this)' onmouseleave='SH()'><span class='e-date'>2017-05-??</span><span class='e-title'>It&#39;s Illegal To Fly Drones Here?! (The Joshua Tree National Park video)<span class='row-badge not-archived-badge'>Not archived</span><span class='row-badge needs-date-badge'>Needs date</span></span><span class='e-meta'><a class='yt-id' href='https://www.youtube.com/watch?v=6Y0R-u1FLOo' target='_blank' rel='noopener'>6Y0R-u1FLOo</a></span><span class='e-status'><span class='status-pill status-no'>No</span></span><span class='e-type'><span class='type-badge public-badge'>PUBLIC</span></span></div>
+        </div>
+    </div>    <div id="popup"></div>
+<div id="help-modal" onclick="if(event.target===this)closeHelp()">
+    <div class="hm-panel">
+        <div class="hm-bar">
+            <div class="hm-title">Storror Archive Help</div>
+            <button type="button" class="hm-close" onclick="closeHelp()">Close</button>
+        </div>
+        <div class="hm-body">
+            <h2>Overview</h2>
+            <p>Storror Archive is an offline catalogue of Storror videos. You can browse by thumbnail, upload date, or plain text list. You can play local video files in your browser when you have them.</p>
+
+            <h2>Pages</h2>
+            <ul>
+                <li><strong>Gallery</strong> - Browse every video by thumbnail. Click a thumbnail to play the video in your browser when you have the local file. Use the link icon in the bottom right corner of each thumbnail to open the original YouTube link. Use the heart icon in the bottom left to favourite a video (saved in this browser). Use Show favourites to list only favourites. You can filter by Public, Join, or Storror+. Use the year buttons to jump forward and backwards in time, or use the real time search box to find what you are looking for.</li>
+                <li><strong>Calendar</strong> - See the Storror uploads on a weekly calendar. Hover a day for thumbnails. Link mode opens the online page, View mode plays the local file instead.</li>
+                <li><strong>Video list</strong> - A simple list of archived videos, with copy-to-clipboard.</li>
+                <li><strong>Archive Gaps</strong> - Videos not in the archive yet, or archived items still missing thumbnails / dates.</li>
+            </ul>
+
+            <h2>Playing local videos</h2>
+            <p>Put video files in the matching folder:</p>
+            <ul>
+                <li><code>Storror Archive/Videos/Public</code></li>
+                <li><code>Storror Archive/Videos/Join</code></li>
+                <li><code>Storror Archive/Videos/Storror+</code></li>
+            </ul>
+            <p>The file name must match the thumbnail image <strong>exactly</strong> (same date, title, and YouTube ID in [brackets]). Only the ending changes &mdash; use <code>.mp4</code> (preferred), or <code>.webm</code> / <code>.mov</code> / <code>.m4v</code>.</p>
+            <p>Tip: copy the thumbnail filename and change <code>.jpg</code> / <code>.png</code> to <code>.mp4</code>.</p>
+
+            <h2>Community</h2>
+            <p>For help, find us on <a class="reddit" href="https://www.reddit.com/r/StorrorArchive" target="_blank" rel="noopener">r/StorrorArchive</a> or join the Discord at <a href="https://discord.gg/MbRSWyjmCZ" target="_blank" rel="noopener">https://discord.gg/MbRSWyjmCZ</a>.</p>
+        </div>
+    </div>
+</div>
+<script>
+var GAP_COUNTS = {missPub:2,missJoin:6,missPlus:2,thumbPub:1,thumbJoin:0,thumbPlus:0,datePub:1,dateJoin:0,datePlus:0};
+var currentMode = localStorage.getItem('contentMode') || 'all';
+var currentSection = localStorage.getItem('gapSection') || 'both';
+function toggleTheme() {
+    var el = document.documentElement, btn = document.getElementById('theme-toggle');
+    var isLight = el.getAttribute('data-theme') === 'light';
+    if (isLight) { el.removeAttribute('data-theme'); btn.textContent = '\u2600 Light'; localStorage.setItem('theme','dark'); }
+    else { el.setAttribute('data-theme','light'); btn.textContent = '\u263e Dark'; localStorage.setItem('theme','light'); }
+}
+
+function switchMode(newMode) {
+    if (newMode === currentMode) return;
+    applyMode(newMode);
+}
+
+function switchSection(sec) {
+    currentSection = sec;
+    localStorage.setItem('gapSection', sec);
+    var btns = document.getElementsByClassName('section-btn');
+    for (var i = 0; i < btns.length; i++) {
+        btns[i].classList.toggle('active', btns[i].getAttribute('data-section') === sec);
+    }
+    var na = document.getElementById('section-not-archived');
+    var nt = document.getElementById('section-needs-thumb');
+    if (na) na.classList.toggle('hidden', sec === 'needs-thumb');
+    if (nt) nt.classList.toggle('hidden', sec === 'not-archived');
+    filterEntries();
+}
+
+function applyMode(mode) {
+    currentMode = mode;
+    document.documentElement.setAttribute('data-mode', mode);
+    localStorage.setItem('contentMode', mode);
+    var btns = document.getElementsByClassName('mode-btn');
+    for (var i = 0; i < btns.length; i++) {
+        btns[i].classList.toggle('active', btns[i].getAttribute('data-mode') === mode);
+    }
+    updateCountDisplay();
+    filterEntries();
+}
+
+function updateCountDisplay() {
+    var el = document.getElementById('count-display');
+    if (!el) return;
+    var m = currentMode;
+    var miss = m === 'all' ? GAP_COUNTS.missPub + GAP_COUNTS.missJoin + GAP_COUNTS.missPlus
+             : m === 'public' ? GAP_COUNTS.missPub : m === 'join' ? GAP_COUNTS.missJoin : GAP_COUNTS.missPlus;
+    var thumb = m === 'all' ? GAP_COUNTS.thumbPub + GAP_COUNTS.thumbJoin + GAP_COUNTS.thumbPlus
+              : m === 'public' ? GAP_COUNTS.thumbPub : m === 'join' ? GAP_COUNTS.thumbJoin : GAP_COUNTS.thumbPlus;
+    var date = m === 'all' ? GAP_COUNTS.datePub + GAP_COUNTS.dateJoin + GAP_COUNTS.datePlus
+             : m === 'public' ? GAP_COUNTS.datePub : m === 'join' ? GAP_COUNTS.dateJoin : GAP_COUNTS.datePlus;
+    var parts = [];
+    if (thumb > 0) parts.push(thumb + ' need thumbnails');
+    if (date > 0)  parts.push(date + ' need date');
+    if (miss > 0)  parts.push(miss + ' not in archive');
+    el.innerHTML = parts.length > 0 ? parts.join(' &bull; ') : 'No gaps in this category';
+    updateSectionLabels(miss, thumb, date);
+}
+
+function updateSectionLabels(miss, thumb, date) {
+    var mc = document.getElementById('miss-section-count');
+    var tc = document.getElementById('thumb-section-count');
+    var ds = document.getElementById('date-section-sub');
+    if (mc) mc.textContent = '(' + miss + ')';
+    if (tc) tc.textContent = '(' + thumb + ')';
+    if (ds) ds.textContent = date > 0 ? ' (' + date + ' need date)' : '';
+}
+
+function filterEntries() {
+    var entries = document.getElementsByClassName('entry');
+    for (var i = 0; i < entries.length; i++) {
+        var e = entries[i];
+        var type = e.getAttribute('data-type') || 'public';
+        var sec = e.getAttribute('data-section') || '';
+        var typeOk = (currentMode === 'all') || (type === currentMode);
+        var secOk = (currentSection === 'both') || (sec === currentSection);
+        e.classList.toggle('hidden', !(typeOk && secOk));
+    }
+    ['section-not-archived', 'section-needs-thumb'].forEach(function(id) {
+        var block = document.getElementById(id);
+        if (!block || block.classList.contains('hidden')) return;
+        var vis = block.querySelectorAll('.entry:not(.hidden)').length;
+        var empties = block.querySelectorAll('.section-empty');
+        for (var j = 0; j < empties.length; j++) {
+            empties[j].style.display = vis === 0 ? '' : 'none';
+        }
+    });
+}
+
+(function() {
+    var popup  = document.getElementById('popup');
+    var hideTimer = null;
+    function esc(s) {
+        if (!s) return '';
+        return s.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
+    }
+    window.SP = function(e, el) {
+        clearTimeout(hideTimer);
+        var sec = el.getAttribute('data-section') || '';
+        var previewRaw = el.getAttribute('data-preview') || '';
+        var previews = previewRaw ? previewRaw.split('|') : [];
+        var thumb = el.getAttribute('data-thumb');
+        var title = el.getAttribute('data-title');
+        var yt    = el.getAttribute('data-yt');
+        var sp    = el.getAttribute('data-sp');
+        var link  = yt || sp;
+        var useLarge = (sec === 'needs-thumb' && previews.length > 0);
+        popup.classList.toggle('popup-large', useLarge);
+        var imgHtml = '';
+        if (previews.length > 0) {
+            for (var pi = 0; pi < previews.length; pi++) {
+                imgHtml += '<img src="' + esc(previews[pi]) + '" alt="">';
+            }
+        } else {
+            imgHtml = '<img src="' + esc(thumb) + '" alt="">';
+        }
+        var wrapped = link ? '<a href="' + esc(link) + '" target="_blank" rel="noopener" style="pointer-events:auto">' + imgHtml + '</a>' : imgHtml;
+        var badge = el.getAttribute('data-badge') || 'Not archived';
+        var badgeCls = badge === 'Needs thumbnail' ? 'nothumb' : 'missing';
+        var badges = '<span class="popup-badge ' + badgeCls + '">' + esc(badge) + '</span>';
+        if (el.getAttribute('data-not-archived') === '1' && badge !== 'Not archived') {
+            badges += '<span class="popup-badge missing">Not archived</span>';
+        }
+        if (el.getAttribute('data-needs-thumb') === '1') {
+            badges += '<span class="popup-badge nothumb">Needs thumbnail</span>';
+        }
+        if (el.getAttribute('data-needs-date') === '1') {
+            badges += '<span class="popup-badge needsdate">Needs date</span>';
+        }
+        popup.innerHTML = wrapped + '<div class="popup-title">' + esc(title) + '</div><div class="popup-badges">' + badges + '</div>';
+        popup.style.display = 'block';
+        requestAnimationFrame(function() {
+            var r = el.getBoundingClientRect();
+            var pw = popup.offsetWidth, ph = popup.offsetHeight;
+            var left = r.right + 12;
+            if (left + pw > window.innerWidth - 10) left = r.left - pw - 12;
+            var top = r.top;
+            if (top + ph > window.innerHeight - 10) top = window.innerHeight - ph - 10;
+            popup.style.left = Math.max(10, left) + 'px';
+            popup.style.top  = Math.max(10, top)  + 'px';
+        });
+    };
+    window.SH = function() {
+        hideTimer = setTimeout(function() { popup.style.display = 'none'; }, 150);
+    };
+
+    var btn = document.getElementById('theme-toggle');
+    if (localStorage.getItem('theme') === 'light') btn.textContent = '\u263e Dark';
+    switchSection(currentSection);
+    applyMode(currentMode);
+})();function openHelp() {
+    var modal = document.getElementById('help-modal');
+    if (modal) modal.classList.add('open');
+}
+function closeHelp() {
+    var modal = document.getElementById('help-modal');
+    if (modal) modal.classList.remove('open');
+}
+document.addEventListener('keydown', function(e) {
+    if (e.key === 'Escape') closeHelp();
+});</script>
+</body>
+</html>

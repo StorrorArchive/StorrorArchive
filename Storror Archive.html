@@ -1,0 +1,227 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <title>Storror Archive</title>
+    <style>
+        *, *::before, *::after { box-sizing: border-box; }
+        :root {
+            --bg: #1d1f23; --card-bg: #272a30; --card-border: #363a43;
+            --text: #c8cdd6; --text-strong: #dde1e8; --text-muted: #5a6070;
+            --h1-color: #f0f0f0; --subtitle-color: #4a5060;
+            --toggle-bg: #272a30; --toggle-border: #363a43; --toggle-text: #c8cdd6;
+            --accent: #eafb53;
+        }
+        [data-theme="light"] {
+            --bg: #f2f3f5; --card-bg: #ffffff; --card-border: #dde1e8;
+            --text: #3a3f4a; --text-strong: #1d1f23; --text-muted: #8a919e;
+            --h1-color: #1d1f23; --subtitle-color: #9aa0ae;
+            --toggle-bg: #ffffff; --toggle-border: #dde1e8; --toggle-text: #3a3f4a;
+        }
+        html { transition: background 0.2s, color 0.2s; }
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', system-ui, sans-serif;
+            margin: 0;
+            background: var(--bg);
+            color: var(--text);
+            min-height: 100vh;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            padding: 40px 24px;
+            transition: background 0.2s, color 0.2s;
+        }
+        .theme-toggle {
+            position: fixed; top: 14px; right: 18px;
+            background: var(--toggle-bg); border: 1px solid var(--toggle-border);
+            color: var(--toggle-text); font-size: 12px; font-family: inherit;
+            padding: 6px 11px; border-radius: 6px; z-index: 1000; cursor: pointer;
+            transition: background 0.2s, border-color 0.2s, color 0.2s; line-height: 1.7;
+        }
+        .theme-toggle:hover { border-color: #eafb53; }
+        .help-toggle {
+            position: fixed; top: 68px; right: 18px;
+            background: var(--toggle-bg); border: 1px solid var(--toggle-border);
+            color: var(--toggle-text); font-size: 12px; font-family: inherit;
+            padding: 6px 11px; border-radius: 6px; z-index: 1000; cursor: pointer;
+            transition: background 0.2s, border-color 0.2s, color 0.2s; line-height: 1.7;
+        }
+        .help-toggle:hover { border-color: #eafb53; }
+        .hero { text-align: center; margin-bottom: 56px; }
+        h1 {
+            font-size: 48px; font-weight: 800; letter-spacing: -1px;
+            color: var(--h1-color); margin: 0 0 10px;
+        }
+        h1 .accent { color: #eafb53; }
+        [data-theme="light"] h1 .accent {
+            background: #1d1f23; padding: 2px 14px 4px;
+            border-radius: 8px; display: inline-block; vertical-align: baseline;
+        }
+        .tagline { font-size: 16px; color: var(--text-muted); margin: 0; font-weight: 400; }
+        .nav {
+            display: flex; flex-direction: column; gap: 16px;
+            width: 100%; max-width: 380px;
+        }
+        .nav-btn {
+            display: flex; align-items: center; gap: 16px;
+            background: var(--card-bg); border: 1px solid var(--card-border);
+            border-left: 4px solid #eafb53;
+            color: var(--text-strong); text-decoration: none;
+            padding: 18px 22px; border-radius: 10px;
+            font-size: 16px; font-weight: 600;
+            transition: transform 0.18s, box-shadow 0.18s, border-color 0.18s, background 0.2s;
+            cursor: pointer;
+        }
+        .nav-btn:hover {
+            transform: translateY(-3px);
+            box-shadow: 0 10px 32px rgba(0,0,0,0.4);
+            border-left-color: #f0ff6a;
+        }
+        .nav-btn .icon { font-size: 26px; flex-shrink: 0; line-height: 1; }
+        .nav-btn .label { display: flex; flex-direction: column; gap: 2px; }
+        .nav-btn .label span { font-size: 12px; font-weight: 400; color: var(--text-muted); }
+        .community {
+            display: grid; grid-template-columns: 1fr 1fr; gap: 16px;
+            width: 100%; max-width: 380px; margin-top: 56px;
+        }
+        .community-btn {
+            display: flex; align-items: center; gap: 12px;
+            background: var(--card-bg); border: 1px solid var(--card-border);
+            border-left: 4px solid #eafb53;
+            color: var(--text-strong); text-decoration: none;
+            padding: 18px 16px; border-radius: 10px;
+            font-size: 15px; font-weight: 600;
+            transition: transform 0.18s, box-shadow 0.18s, border-color 0.18s, background 0.2s;
+            min-height: 72px;
+        }
+        .community-btn.reddit { border-left-color: #ff4500; }
+        .community-btn.discord { border-left-color: #5865f2; }
+        .community-btn:hover {
+            transform: translateY(-3px);
+            box-shadow: 0 10px 32px rgba(0,0,0,0.4);
+        }
+        .community-btn.reddit:hover { border-left-color: #ff6a33; }
+        .community-btn.discord:hover { border-left-color: #7983f5; }
+        .community-btn .icon { font-size: 22px; flex-shrink: 0; line-height: 1; }
+        .community-btn .label { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+        .community-btn .label span { font-size: 11px; font-weight: 400; color: var(--text-muted); }
+        #help-modal { display: none; position: fixed; inset: 0; z-index: 3100; background: rgba(0,0,0,0.82); align-items: center; justify-content: center; padding: 24px; }
+        #help-modal.open { display: flex; }
+        #help-modal .hm-panel { width: min(640px, 96vw); max-height: min(86vh, 820px); background: #111; border: 1px solid #363a43; border-radius: 12px; overflow: hidden; box-shadow: 0 20px 60px rgba(0,0,0,0.55); display: flex; flex-direction: column; }
+        #help-modal .hm-bar { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 12px 16px; background: #1a1d22; border-bottom: 1px solid #2a2d34; flex-shrink: 0; }
+        #help-modal .hm-title { font-size: 14px; font-weight: 600; color: #dde1e8; }
+        #help-modal .hm-close { border: 1px solid #363a43; background: transparent; color: #c8cdd6; border-radius: 6px; padding: 6px 12px; cursor: pointer; font-family: inherit; font-size: 13px; }
+        #help-modal .hm-close:hover { border-color: #eafb53; color: #eafb53; }
+        #help-modal .hm-body { padding: 22px 22px 28px; overflow-y: auto; color: #c8cdd6; font-size: 14px; line-height: 1.55; }
+        #help-modal .hm-body h2 { font-size: 13px; font-weight: 700; letter-spacing: 0.04em; text-transform: uppercase; color: #8a919e; margin: 20px 0 8px; }
+        #help-modal .hm-body h2:first-child { margin-top: 0; }
+        #help-modal .hm-body p { margin: 0 0 10px; }
+        #help-modal .hm-body ul { margin: 0 0 10px; padding-left: 18px; }
+        #help-modal .hm-body li { margin: 5px 0; }
+        #help-modal .hm-body a { color: #eafb53; text-decoration: none; font-weight: 600; }
+        #help-modal .hm-body a:hover { text-decoration: underline; }
+        #help-modal .hm-body a.reddit { color: #ff4500; }
+        #help-modal .hm-body code { font-size: 12px; color: #eafb53; background: #1a1d22; border: 1px solid #363a43; border-radius: 4px; padding: 1px 6px; }
+    </style>
+</head>
+<body>
+    <button class="theme-toggle" id="theme-toggle" onclick="toggleTheme()">&#9728; Light</button>
+    <button type="button" class="help-toggle" id="help-toggle" onclick="openHelp()">Help</button>
+
+    <div class="hero">
+        <h1>Storror <span class="accent">Archive</span></h1>
+        <p class="tagline">A complete record of Storror&rsquo;s videos</p>
+    </div>
+
+    <nav class="nav">
+        <a class="nav-btn" href="Assets/Gallery.html">
+            <span class="icon">&#128444;</span>
+            <div class="label">Gallery<span>Browse thumbnails and play local videos</span></div>
+        </a>
+        <a class="nav-btn" href="Assets/Calendar.html">
+            <span class="icon">&#128197;</span>
+            <div class="label">Calendar<span>Explore videos by upload date</span></div>
+        </a>
+        <a class="nav-btn" href="Assets/List.html">
+            <span class="icon">&#128196;</span>
+            <div class="label">Video list<span>Every archived video in one list</span></div>
+        </a>
+        <a class="nav-btn" href="Assets/Missing-Videos.html">
+            <span class="icon">&#10067;</span>
+            <div class="label">Archive Gaps<span>Not in archive &amp; videos missing data</span></div>
+        </a>
+    </nav>
+
+    <div class="community">
+        <a class="community-btn reddit" href="https://www.reddit.com/r/StorrorArchive" target="_blank" rel="noopener">
+            <span class="icon">&#128196;</span>
+            <div class="label">Reddit<span>r/StorrorArchive</span></div>
+        </a>
+        <a class="community-btn discord" href="https://discord.gg/MbRSWyjmCZ" target="_blank" rel="noopener">
+            <span class="icon">&#128172;</span>
+            <div class="label">Discord<span>Join the server</span></div>
+        </a>
+    </div>
+
+<div id="help-modal" onclick="if(event.target===this)closeHelp()">
+    <div class="hm-panel">
+        <div class="hm-bar">
+            <div class="hm-title">Storror Archive Help</div>
+            <button type="button" class="hm-close" onclick="closeHelp()">Close</button>
+        </div>
+        <div class="hm-body">
+            <h2>Overview</h2>
+            <p>Storror Archive is an offline catalogue of Storror videos. You can browse by thumbnail, upload date, or plain text list. You can play local video files in your browser when you have them.</p>
+
+            <h2>Pages</h2>
+            <ul>
+                <li><strong>Gallery</strong> - Browse every video by thumbnail. Click a thumbnail to play the video in your browser when you have the local file. Use the link icon in the bottom right corner of each thumbnail to open the original YouTube link. You can filter by Public, Join, or Storror+. Use the year buttons to jump forward and backwards in time, or use the real time search box to find what you are looking for.</li>
+                <li><strong>Calendar</strong> - See the Storror uploads on a weekly calendar. Hover a day for thumbnails. Link mode opens the online page, View mode plays the local file instead.</li>
+                <li><strong>Video list</strong> - A simple list of archived videos, with copy-to-clipboard.</li>
+                <li><strong>Archive Gaps</strong> - Videos not in the archive yet, or archived items still missing thumbnails / dates.</li>
+            </ul>
+
+            <h2>Playing local videos</h2>
+            <p>Put video files in the matching folder:</p>
+            <ul>
+                <li><code>Storror Archive/Videos/Public</code></li>
+                <li><code>Storror Archive/Videos/Join</code></li>
+                <li><code>Storror Archive/Videos/Storror+</code></li>
+            </ul>
+            <p>The file name must match the thumbnail image <strong>exactly</strong> (same date, title, and YouTube ID in [brackets]). Only the ending changes &mdash; use <code>.mp4</code> (preferred), or <code>.webm</code> / <code>.mov</code> / <code>.m4v</code>.</p>
+            <p>Tip: copy the thumbnail filename and change <code>.jpg</code> / <code>.png</code> to <code>.mp4</code>.</p>
+
+            <h2>Community</h2>
+            <p>For help, find us on <a class="reddit" href="https://www.reddit.com/r/StorrorArchive" target="_blank" rel="noopener">r/StorrorArchive</a> or join the Discord at <a href="https://discord.gg/MbRSWyjmCZ" target="_blank" rel="noopener">https://discord.gg/MbRSWyjmCZ</a>.</p>
+        </div>
+    </div>
+</div>
+
+<script>
+(function() {
+    var saved = localStorage.getItem('theme');
+    if (saved === 'light') {
+        document.documentElement.setAttribute('data-theme', 'light');
+        document.getElementById('theme-toggle').textContent = '\u263e Dark';
+    }
+})();
+function toggleTheme() {
+    var el = document.documentElement, btn = document.getElementById('theme-toggle');
+    var isLight = el.getAttribute('data-theme') === 'light';
+    if (isLight) { el.removeAttribute('data-theme'); btn.textContent = '\u2600 Light'; localStorage.setItem('theme','dark'); }
+    else { el.setAttribute('data-theme','light'); btn.textContent = '\u263e Dark'; localStorage.setItem('theme','light'); }
+}
+function openHelp() {
+    var modal = document.getElementById('help-modal');
+    if (modal) modal.classList.add('open');
+}
+function closeHelp() {
+    var modal = document.getElementById('help-modal');
+    if (modal) modal.classList.remove('open');
+}
+document.addEventListener('keydown', function(e) {
+    if (e.key === 'Escape') closeHelp();
+});
+</script>
+</body>
+</html>
