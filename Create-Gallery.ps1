@@ -2,10 +2,10 @@
 # Storror Gallery & Calendar Generator
 # =============================================================
 
-$thumbFolder         = "E:\Storror\Storror Archive\Thumbnails"
-$thumbFolderJoin     = "E:\Storror\Storror Archive\Thumbnails-Join"
-$thumbFolderPlus     = "E:\Storror\Storror Archive\Thumbnails-Plus"
-$thumbFolderPreview  = "E:\Storror\Storror Archive\Thumbnails-Preview"
+$thumbFolder         = "YOUR_PATH_HERE\Storror Archive\Thumbnails"         # <-- edit YOUR_PATH_HERE
+$thumbFolderJoin     = "YOUR_PATH_HERE\Storror Archive\Thumbnails-Join"    # <-- edit YOUR_PATH_HERE
+$thumbFolderPlus     = "YOUR_PATH_HERE\Storror Archive\Thumbnails-Plus"    # <-- edit YOUR_PATH_HERE
+$thumbFolderPreview  = "YOUR_PATH_HERE\Storror Archive\Thumbnails-Preview" # <-- edit YOUR_PATH_HERE
 $outputFolder    = Split-Path $thumbFolder -Parent
 $assetsFolder    = "$outputFolder\Assets"
 $videosFolder    = "$outputFolder\Videos"
